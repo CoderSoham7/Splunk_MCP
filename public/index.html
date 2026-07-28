@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Splunk Remote AI Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#gradient)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><linearGradient id="gradient" x1="0" y1="0" x2="24" y2="24"><stop offset="0%" stop-color="#FF0080"/><stop offset="100%" stop-color="#7928CA"/></linearGradient></svg>
+                <h1>Splunk Remote AI</h1>
+            </div>
+            <div class="status">
+                <span class="dot online"></span> MCP Connected
+            </div>
+        </header>
+
+        <main class="chat-container" id="chat-container">
+            <div class="message system">
+                <div class="avatar">AI</div>
+                <div class="content">Hello! I am your Splunk Remote AI Agent powered by Gemini 2.5 Flash. My tools are live connected to the Splunk Native MCP server. How can I assist you with triage or Splunk logs today?</div>
+            </div>
+        </main>
+
+        <div class="input-area">
+            <form id="chat-form">
+                <input type="text" id="prompt-input" placeholder="E.g., Triage the latest brute force alerts..." autocomplete="off">
+                <button type="submit">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
