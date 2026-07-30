@@ -2,13 +2,82 @@ const form = document.getElementById('chat-form');
 const input = document.getElementById('prompt-input');
 const chatContainer = document.getElementById('chat-container');
 
+// Set up quick action chip buttons
+document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+        const promptText = chip.getAttribute('data-prompt');
+        if (promptText) {
+            input.value = promptText;
+            form.dispatchEvent(new Event('submit'));
+        }
+    });
+});
+
 function parseMarkdown(text) {
-    let html = text
-        .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+    if (!text) return '';
+    
+    // Highlight verdicts & severity
+    let formatted = text
+        .replace(/TRUE POSITIVE/gi, '<span class="badge verdict-tp">TRUE POSITIVE</span>')
+        .replace(/FALSE POSITIVE/gi, '<span class="badge verdict-fp">FALSE POSITIVE</span>')
+        .replace(/SUSPICIOUS/gi, '<span class="badge verdict-susp">SUSPICIOUS</span>')
+        .replace(/CRITICAL/gi, '<span class="badge sev-critical">CRITICAL</span>')
+        .replace(/HIGH/gi, '<span class="badge sev-high">HIGH</span>')
+        .replace(/MEDIUM/gi, '<span class="badge sev-medium">MEDIUM</span>')
+        .replace(/LOW/gi, '<span class="badge sev-low">LOW</span>');
+
+    // Code blocks
+    formatted = formatted.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+    // Inline code
+    formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Headers
+    formatted = formatted
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gim, '<h1>$1</h1>');
+    
+    // Bold & Italics
+    formatted = formatted
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+    // Simple Table Parser
+    const lines = formatted.split('\n');
+    let inTable = false;
+    let tableHtml = '<div class="table-responsive"><table>';
+    let processedLines = [];
+
+    for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].trim();
+        if (line.startsWith('|') && line.endsWith('|')) {
+            if (line.includes('---')) continue; // Skip table header separator
+            
+            const cols = line.split('|').slice(1, -1).map(c => c.trim());
+            if (!inTable) {
+                inTable = true;
+                tableHtml += '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+            } else {
+                tableHtml += '<tr>' + cols.map(c => `<td>${c}</td>`).join('') + '</tr>';
+            }
+        } else {
+            if (inTable) {
+                inTable = false;
+                tableHtml += '</tbody></table></div>';
+                processedLines.push(tableHtml);
+                tableHtml = '<div class="table-responsive"><table>';
+            }
+            processedLines.push(line);
+        }
+    }
+    if (inTable) {
+        tableHtml += '</tbody></table></div>';
+        processedLines.push(tableHtml);
+    }
+
+    let html = processedLines.join('\n')
         .replace(/\n\n/g, '</p><p>')
         .replace(/\n/g, '<br>');
+
     return `<div class="markdown-body"><p>${html}</p></div>`;
 }
 

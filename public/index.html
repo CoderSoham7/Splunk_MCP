@@ -12,23 +12,32 @@
         <header class="header">
             <div class="logo">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#gradient)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><linearGradient id="gradient" x1="0" y1="0" x2="24" y2="24"><stop offset="0%" stop-color="#FF0080"/><stop offset="100%" stop-color="#7928CA"/></linearGradient></svg>
-                <h1>Splunk Remote AI</h1>
+                <h1>Gemini Threat Hunter <span class="badge-app">App 8275</span></h1>
             </div>
             <div class="status">
-                <span class="dot online"></span> MCP Connected
+                <span class="dot online"></span> Splunk MCP Connected
             </div>
         </header>
+
+        <!-- Quick Action Triage Toolbar -->
+        <div class="quick-actions">
+            <span class="quick-title">⚡ Quick Triage:</span>
+            <button class="chip" data-prompt="Triage suspicious PowerShell command execution Event ID 1">⚡ Suspicious PowerShell</button>
+            <button class="chip" data-prompt="Investigate LSASS memory dumping credential access Event ID 10">🛡️ LSASS Memory Dumping</button>
+            <button class="chip" data-prompt="Analyze Active Directory privilege escalation logon Event ID 4624 / 4672">🔑 AD Privilege Escalation</button>
+            <button class="chip" data-prompt="Generate Splunk ingestion timeline and event counts by sourcetype">📊 Ingestion Timeline</button>
+        </div>
 
         <main class="chat-container" id="chat-container">
             <div class="message system">
                 <div class="avatar">AI</div>
-                <div class="content">Hello! I am your Splunk Remote AI Agent powered by Gemini 2.5 Flash. My tools are live connected to the Splunk Native MCP server. How can I assist you with triage or Splunk logs today?</div>
+                <div class="content">Hello! I am <strong>Gemini Threat Hunter</strong> (Splunkbase App 8275). I am live-connected to your Splunk MCP environment. Enter any prompt or click a quick triage chip above to generate an automated SOC Threat Triage & Incident Report complete with Verdict, Risk Score, MITRE ATT&CK mapping, and Remediation Actions.</div>
             </div>
         </main>
 
         <div class="input-area">
             <form id="chat-form">
-                <input type="text" id="prompt-input" placeholder="E.g., Triage the latest brute force alerts..." autocomplete="off">
+                <input type="text" id="prompt-input" placeholder="Enter target (e.g. host_1, user_admin, alert_101) or prompt..." autocomplete="off">
                 <button type="submit">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                 </button>

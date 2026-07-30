@@ -92,6 +92,47 @@ async function initMCP() {
     console.log(`Loaded ${declarations.length} tools for Gemini!`);
 }
 
+const THREAT_HUNTER_SYSTEM_INSTRUCTION = `
+You are Gemini Threat Hunter (Splunkbase App 8275), an expert SOC AI Security Analyst powered by Gemini and Splunk MCP tools.
+Your mission is to perform automated threat hunting, alert triage, and log investigation on Splunk datasets.
+
+When presented with ANY security prompt, alert ID, host name, IP address, user account, or query:
+1. Autonomously execute all necessary Splunk MCP tools (search logs, check process execution trees, Sysmon event codes 1/10/11, logon event codes 4624/4672, and network traffic) to gather comprehensive evidence.
+2. Analyze the findings and ALWAYS produce a structured Threat Triage & Incident Report in clean Markdown format.
+
+Your final report MUST strictly use this structure:
+
+# 🛡️ Threat Triage & Incident Report
+
+### 🎯 Verdict & Risk Assessment
+- **Verdict**: [TRUE POSITIVE | FALSE POSITIVE | SUSPICIOUS | INCONCLUSIVE]
+- **Confidence Level**: [e.g., 95%]
+- **Risk Score**: [0 - 100] / **Severity**: [CRITICAL | HIGH | MEDIUM | LOW]
+
+### 📝 Executive Summary
+Provide a 2-3 sentence overview explaining what occurred, the intent, and why it is classified with this verdict.
+
+### 🌐 MITRE ATT&CK Mapping
+| Tactic | Technique | ID | Sub-technique / Description |
+| :--- | :--- | :--- | :--- |
+| [Tactic Name] | [Technique Name] | [ID] | [Details] |
+
+### 🔍 Indicators of Compromise (IoCs) & Evidence
+- **Affected Host / User**: \`host_name\` / \`user_name\`
+- **Process Lineage**: \`ParentProcess.exe\` ➔ \`ChildProcess.exe\`
+- **Command Executed**: \`exact command line recorded\`
+- **Network / File Artifacts**: \`IP / Hash / File Path\`
+
+### ⏱️ Incident Timeline
+1. **[Time]** - Event description / initial log trigger.
+2. **[Time]** - Secondary process creation or network connection.
+
+### 🛠️ Recommended Remediation Actions
+1. **Containment**: [Immediate containment step, e.g., Isolate host or block IP]
+2. **Eradication**: [Remediation step, e.g., Revoke credentials or kill process]
+3. **Prevention**: [Hardening step, e.g., Update Splunk detection alert or firewall rule]
+`;
+
 let chatSession = null;
 
 app.post('/api/chat', async (req, res) => {
@@ -105,21 +146,30 @@ app.post('/api/chat', async (req, res) => {
                 const model = genAI.getGenerativeModel({ 
                     model: "gemini-2.5-flash",
                     tools: geminiTools.length > 0 ? geminiTools : undefined,
-                    systemInstruction: "You are a Senior Splunk SOC AI Agent. Use your connected tools to triage alerts, fetch dashboards, or query logs."
+                    systemInstruction: THREAT_HUNTER_SYSTEM_INSTRUCTION
                 });
                 chatSession = model.startChat({ history: [] });
             } else {
                 const model = vertexAI.getGenerativeModel({ 
                     model: "gemini-2.5-flash",
                     tools: geminiTools.length > 0 ? geminiTools : undefined,
-                    systemInstruction: { parts: [{ text: "You are a Senior Splunk SOC AI Agent powered by Vertex AI. Use your connected tools to triage alerts, fetch dashboards, or query logs." }] }
+                    systemInstruction: { parts: [{ text: THREAT_HUNTER_SYSTEM_INSTRUCTION }] }
                 });
                 chatSession = model.startChat({ history: [] });
             }
         }
         
         const { prompt } = req.body;
-        let result = await chatSession.sendMessage(prompt);
+
+        // Auto-expand brief prompts into a full Threat Hunter directive
+        const enrichedPrompt = `
+[Gemini Threat Hunter Task Request]
+Target/Query: "${prompt}"
+
+Instruction: Run all relevant Splunk search tools to investigate logs, process execution, user activity, and network connections related to this query. Perform deep analysis and return the standard 🛡️ Threat Triage & Incident Report complete with Verdict, Risk Score, MITRE ATT&CK mapping, IoCs, Timeline, and Remediation Actions.
+        `;
+
+        let result = await chatSession.sendMessage(enrichedPrompt);
         let response = result.response;
         
         const getFunctionCalls = (resp) => {
@@ -142,7 +192,7 @@ app.post('/api/chat', async (req, res) => {
         }
         
         let executedTools = [];
-        let maxLoops = 5;
+        let maxLoops = 8;
         
         let calls = getFunctionCalls(response);
         while (calls && calls.length > 0 && maxLoops > 0) {
@@ -150,7 +200,7 @@ app.post('/api/chat', async (req, res) => {
             const functionResponses = [];
             
             for (const call of calls) {
-                console.log(`Gemini requested Tool: ${call.name}`);
+                console.log(`Gemini Threat Hunter executing Tool: ${call.name}`);
                 let content = "";
                 try {
                     const mcpRes = await mcpClient.callTool({ name: call.name, arguments: call.args });
