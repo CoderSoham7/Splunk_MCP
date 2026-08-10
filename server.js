@@ -39,8 +39,8 @@ if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim() !== "") {
     vertexAI = new VertexAI({ project: 'gbg-poc-ccai', location: 'us-central1' });
 }
 
-const token = "GYYD4WB5BIE9YQ8CCUWFahFUtdofCtNYimYvWkuqPrt2mPDtJXbq7PTifpWi8dJfQk8T4fhWRj/lqRgz3nAPjSsR3xbH9EMM1+YegDReOUu0yyHCqZR/eYP1GSbOj+RJFYV+7Tu25g6rqHHWJG9c7F/OVSbVXrBxi4GQZHPMh2gMxOFNoYKenehvKbPpg8ytFcSICJ+DvXzdEtGKsvFD94xkN8hdcuQiQoF0xCzPTwxxQznNbhp6Q9gQD79vZXqC/RxHZPkyF4bginqdbm9CldGz9cSkIAtZnyQl7kRrhcu4ICFN+BNEZ/auwYF8wsM5L2pAvUm4rQVge/kCGp0Iwg==.JbRFDaaTnCE8ZXtz05EU9RPvp2LUaMfRg3/A1/eCCwI6puQYHV/qZf3ktJvDJu5T64GxWy86wxYiJ7OjRKsA4UOBiGDaj1VI2qRfFNSxZT627PjTYWpGgP8xOrSWsGa2kQUrSReJq6FyyMcbledNDIFYrQ+kltu4zqYrs5Ys1OrGXoulgx4amI7d5vRUeS3deL5MTQ97Kkc6vR8fFB3kcKN+GCRiMBD3EuwIK2G522tn7iTM6If+0ToyNKeaGlckZPXCReZr3TeW/xTUGhjNzCYmDQbwWdDQTICnht7l0tX7F/pa1M2UBz6EENuBIcfzAKZ1nt72B5WSrazf+lzDXg==";
-const splunkUrl = "https://i-02b63134ddba9e4e0.splunk.show:8089/services/mcp";
+const token = process.env.SPLUNK_TOKEN || "GYYD4WB5BIE9YQ8CCUWFahFUtdofCtNYimYvWkuqPrt2mPDtJXbq7PTifpWi8dJfQk8T4fhWRj/lqRgz3nAPjSsR3xbH9EMM1+YegDReOUu0yyHCqZR/eYP1GSbOj+RJFYV+7Tu25g6rqHHWJG9c7F/OVSbVXrBxi4GQZHPMh2gMxOFNoYKenehvKbPpg8ytFcSICJ+DvXzdEtGKsvFD94xkN8hdcuQiQoF0xCzPTwxxQznNbhp6Q9gQD79vZXqC/RxHZPkyF4bginqdbm9CldGz9cSkIAtZnyQl7kRrhcu4ICFN+BNEZ/auwYF8wsM5L2pAvUm4rQVge/kCGp0Iwg==.JbRFDaaTnCE8ZXtz05EU9RPvp2LUaMfRg3/A1/eCCwI6puQYHV/qZf3ktJvDJu5T64GxWy86wxYiJ7OjRKsA4UOBiGDaj1VI2qRfFNSxZT627PjTYWpGgP8xOrSWsGa2kQUrSReJq6FyyMcbledNDIFYrQ+kltu4zqYrs5Ys1OrGXoulgx4amI7d5vRUeS3deL5MTQ97Kkc6vR8fFB3kcKN+GCRiMBD3EuwIK2G522tn7iTM6If+0ToyNKeaGlckZPXCReZr3TeW/xTUGhjNzCYmDQbwWdDQTICnht7l0tX7F/pa1M2UBz6EENuBIcfzAKZ1nt72B5WSrazf+lzDXg==";
+const splunkUrl = process.env.SPLUNK_URL || "https://i-02b63134ddba9e4e0.splunk.show:8089/services/mcp";
 
 let mcpClient = null;
 let geminiTools = [];
@@ -138,7 +138,10 @@ let chatSession = null;
 app.post('/api/chat', async (req, res) => {
     try {
         if (!isConnected) {
-            return res.status(500).json({ error: "MCP Server is not connected yet. Please wait a moment." });
+            return res.json({ 
+                response: `⚠️ **Splunk MCP Connection Notice**\n\nThe target Splunk endpoint (\`${splunkUrl}\`) could not be resolved or has expired.\n\n**To connect your active Splunk instance:**\nGo to your Render Dashboard ➔ **Environment** tab and add/update:\n- **\`SPLUNK_URL\`**: \`https://<your-splunk-host>:8089/services/mcp\`\n- **\`SPLUNK_TOKEN\`**: \`<your-mcp-encrypted-token>\``,
+                tools: [] 
+            });
         }
         
         if (!chatSession) {
